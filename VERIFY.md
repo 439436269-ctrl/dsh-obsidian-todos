@@ -1,0 +1,110 @@
+# Verification — dsh-obsidian-todos 0.1.0
+
+日期：2026-12-30（Asia/Shanghai） · DSH **0.4.0-rc.1** · Node v24.22.1 · Windows 11（ARM64） · 系统 Chrome + playwright-core 1.64.1
+
+> 公共版本的所有测试数据都是仓库内的合成夹具（`test/fixtures/vault`）；没有引用、复制或展示任何个人 Obsidian 笔记、账号、设备名或本机目录。
+
+## 1. 单元测试（L1）
+
+```sh
+npm install
+npm test
+# node --test "test/*.test.mjs"
+```
+
+结果（无环境变量）：**42 tests, 41 pass, 1 skipped, 0 fail** —— 跳过的是需要 `OBSIDIAN_VAULT_ROOT` 的本地只读冒烟。
+
+```sh
+OBSIDIAN_VAULT_ROOT=<某台机器上的真实 vault> npm test
+```
+
+本机带真实只读库再跑：**42 pass, 0 skipped, 0 fail**；读取前后该目录内容与 mtime 快照一致（只读）。
+
+覆盖：
+
+- **配置**：`Config` schema 默认 `{ vaultRoot: "" }`；`resolveConfig` 对 undefined/null/非字符串/空白回退为空并 trim；非法形态（数组、`vaultRoot: null` 等）不崩溃。
+- **未配置**：`readActiveTodos()` 在访问文件系统之前抛 `TaskSourceError("config_missing")`；路由映射为 `400 { ok:false, code:"config_missing" }`、不带 `path`、HEAD 无 body、同样带 no-store 头。
+- **解析**：YAML frontmatter 引号/注释/日期/时间戳/空值/BOM/CRLF、wikilink 别名、多链接、Markdown 链接、块标量、无关嵌套键；「下一步」小节任意标题级别、停止于下一个标题、列表/任务框/强调/代码/链接归为纯文本。
+- **四象限与活跃集**：与库内 Bases 公式一致——只有字面 `high` 算高；`done` / `replaced` / `dropped` 排除，缺失/未知/大写状态保留并标警告；9 条夹具覆盖四象限与边界。
+- **读取行为**：每次调用重新 readdir/readFile，编辑/新增/删除立即可见；读前后目录快照（sha256 + size + mtime）一致；隐藏文件与符号链接被跳过；子目录读取；缺失目录 → `task_dir_missing`（含路径）。
+- **路由**：仅 GET / HEAD；POST/PUT/PATCH/DELETE → 405 且在碰磁盘之前；`Cache-Control: private, no-store`、`Pragma: no-cache`、`X-Content-Type-Options: nosniff`；查询参数不改变数据源；HEAD 无 body。
+- **宿主入口**：`name="obsidian-todos"`、`inject=["connection"]`、`Config` 为 schemastery schema；`apply(ctx, { vaultRoot })` 只通过 `ctx.connection.fetch.register` 注册 1 条路由并在 `ctx.effect` 里释放；未配置时仍挂载路由并报告 `config_missing`。
+- **客户端 bundle**：`window.__ModuleLoader__.load` 的 `id === "dsh-obsidian-todos"`；仅 require `react`；`inject=["slots","locale","layout"]`；`main.key === sidebar.panellist.id === 包名`；侧栏 `order=30`；中英文词典注册与卸载；所有用到的 `t()` / `plural()` 键在中英文词典里都存在；样式挂在 `[data-dsh-obsidian-todos]` 作用域下；卸载清理且只在拥有当前面板时切换回对话；无 `POST`、无 timer、无轮询、无 storage。
+- **manifest / 打包**：`name=dsh-obsidian-todos`、semver、非 private、`publishConfig.access=public`、仅 `@deepseek-ai/schemastery` 一个运行时依赖、无 peerDependencies、无 lifecycle 脚本；`files` 覆盖全部运行时资源；`cordis.patch.yml` 只插入一行 `id/name: dsh-obsidian-todos` 且带 `config.vaultRoot: ""`；locale `meta.title`/`description` 无 HTML/链接；原始自包含 SVG 图标（855 B）。
+
+## 2. 隐私门（P5）
+
+```sh
+python <skills>/dsh-plugin-privacy-gate/scripts/privacy_scan.py .
+```
+
+结果：**零命中（exit 0）**。
+
+- 运行时源码无任何盘符路径 / `homedir` / `process.env` / `USERPROFILE` / `APPDATA`；`DEFAULT_VAULT_ROOT` 已移除。
+- 测试与夹具只用合成的 `urgent-task` / `schedule-task` / `delegate-task` / `later-task` / `closed-task` / `子任务` 等名称；README 与示例路径均为占位（如 `D:/Obsidian/MyVault`、`/path/to/…`）。
+- 包内不含截图、测试、VERIFY、CHANGELOG、脚本、任何 `.env` 或凭据。
+
+## 3. npm 打包内容（P7 预检）
+
+```sh
+npm pack
+```
+
+`dsh-obsidian-todos-0.1.0.tgz`，**12 files**，约 23.4 kB（解包约 75.2 kB）：
+
+`LICENSE  README.md  client.js  cordis.patch.yml  icon.svg  index.js  lib/config.js  lib/route.js  lib/vault.js  locale/en.json  locale/zh.json  package.json`
+
+不含 `test/`、`scripts/`、`docs/`、`VERIFY.md`、`CHANGELOG.md`、`node_modules/`、`.github/`。
+
+## 4. 宿主装载（L3）— 隔离临时 profile
+
+不使用 desktop profile。新建临时 `DSH_HOME`，由 CLI 生成 `web` profile 模板，然后：
+
+```sh
+dsh plugin --profile web add file:<abs>/dsh-obsidian-todos-0.1.0.tgz   # exit 0
+dsh --profile web --dump-config                                        # exit 0
+```
+
+- `dependencies` 出现 `dsh-obsidian-todos`，`dsh.profile.bundles` 自动追加 `dsh-obsidian-todos`；真实安装为 unpacked 目录（不是 link），`lib/config.js` 存在，pnpm 一并装上了 `@deepseek-ai/schemastery`。
+- `--dump-config` 输出（注释行标为 profile patch 命中）：
+
+```yaml
+# == dsh-obsidian-todos, patched by <tmp>/profiles/web/cordis.patch.yml
+- id: dsh-obsidian-todos
+  name: dsh-obsidian-todos
+  config:
+    vaultRoot: <tmp>/fixture-vault
+```
+
+- 启动 `dsh --profile web --no-open --port 0`：8 秒内打印带一次性 token 的地址；**stderr 为空**。
+
+## 5. 真机端到端（L4）— 临时 profile + 真实 Host + 无头 Chrome
+
+脚本：`scripts/e2e-smoke.mjs`（仓库内，需本机 playwright-core 与 Chrome，不进 CI 也不进 npm 包）。
+夹具：`test/fixtures/vault` 的临时副本——5 条活跃任务（2/1/1/1 四象限）+ 1 条 done + 1 条子目录任务；`vaultRoot` 通过临时 profile 的 `cordis.patch.yml` 注入。
+
+结果：**9 / 9 PASS，exit 0**，报告 `e2e-report.json` 存于验证临时目录。摘要：
+
+| 检查 | 结果 |
+|---|---|
+| 打开带 token 的地址后 shell 加载并出现 Obsidian 条目 | PASS |
+| `window.__DSH_BOOT__` 的 JSON 包含客户端模块 `dsh-obsidian-todos` | PASS |
+| 侧栏按钮 `Obsidian 待办` 可见 | PASS |
+| 点击后主面板渲染、内容区可见、刷新按钮可用 | PASS |
+| 标题 `Obsidian 待办` / `只读` 徽标 / 4 个象限标题与提示 | PASS |
+| 5 条活跃任务按 2/1/1/1 分布；done 笔记不出现；子目录任务出现；来源提示的 tooltip = 配置的 `vaultRoot` | PASS |
+| 卡片：标题、状态（`待办` open / `进行中` doing）、计划完成（`2027-01-05` / `未设定`）、关联对象（wikilink 别名 `示例项目卡` / `未关联`）、「下一步」纯文本 | PASS |
+| 修改夹具笔记后点「刷新」：页面读到新文本（每次读盘，无缓存） | PASS |
+| API：两次请求均为 `GET` → `200`、`ok:true`、`tasks:5`、`Cache-Control: private, no-store` | PASS |
+
+其他观察：
+
+- `console` 的 warning/error：**0**；`pageerror`：**0**；`requestfailed`：**0**。
+- 截图：`docs/screenshot.png`（1440×900，zh-CN light，合成夹具数据，仅用于 README 预览）。
+
+## 6. 未覆盖 / 已知边界
+
+- 「未配置 vaultRoot」的完整 UI 路径只在 L1（route + 客户端 `describeError` 文本键存在）验证，没有单独再跑一遍无配置的浏览器会话。
+- 未在 macOS / Linux 上实跑；CI 仅在 Ubuntu Node 22/24 跑纯单元测试（不依赖本机 DSH / Obsidian）。
+- 不验证用户 Obsidian 库本身的修改：插件只读，状态变更仍由 Obsidian 负责。
+- npm 发布坐标以发布后的 registry 回读为准（见 CHANGELOG / GitHub Release）。

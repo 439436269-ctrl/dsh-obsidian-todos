@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "Obsidian todos",
+    "description": "Adds a persistent Obsidian todos entry to the left sidebar. Point vaultRoot in the plugin settings at your own Obsidian vault; its read-only page then groups active task notes from the vault folder 50-待办/待办事项 into an importance / urgency four-quadrant view, showing status, planned completion date, related object and the note's Next step (下一步) section. Notes are re-read on every open or refresh and are never written back or modified. No network access, background polling or assistant tools; disabling or removing the plugin removes its entry and page."
+  },
+  "panel": {
+    "title": "Obsidian todos"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "dsh-obsidian-todos",
+  "version": "0.1.0",
+  "description": "Obsidian 待办：在 DeepSeek Harness 左侧栏常驻的只读四象限任务页面，读取已配置 Obsidian 知识库 50-待办/待办事项 下的活跃任务笔记。",
+  "license": "MIT",
+  "author": "439436269-ctrl",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/**/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "obsidian",
+    "todo",
+    "eisenhower-matrix"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/439436269-ctrl/dsh-obsidian-todos.git"
+  },
+  "homepage": "https://github.com/439436269-ctrl/dsh-obsidian-todos#readme",
+  "bugs": {
+    "url": "https://github.com/439436269-ctrl/dsh-obsidian-todos/issues"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.4.0-rc.1": "compatible"
+      }
+    }
+  }
+}
