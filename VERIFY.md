@@ -50,7 +50,7 @@ python <skills>/dsh-plugin-privacy-gate/scripts/privacy_scan.py .
 npm pack
 ```
 
-`dsh-obsidian-todos-0.1.0.tgz`，**12 files**，约 23.4 kB（解包约 75.2 kB）：
+`dsh-obsidian-todos-0.1.0.tgz`，**12 files**，约 23.5 kB（registry 元数据 unpackedSize = 75,366 B）：
 
 `LICENSE  README.md  client.js  cordis.patch.yml  icon.svg  index.js  lib/config.js  lib/route.js  lib/vault.js  locale/en.json  locale/zh.json  package.json`
 
@@ -107,4 +107,22 @@ dsh --profile web --dump-config                                        # exit 0
 - 「未配置 vaultRoot」的完整 UI 路径只在 L1（route + 客户端 `describeError` 文本键存在）验证，没有单独再跑一遍无配置的浏览器会话。
 - 未在 macOS / Linux 上实跑；CI 仅在 Ubuntu Node 22/24 跑纯单元测试（不依赖本机 DSH / Obsidian）。
 - 不验证用户 Obsidian 库本身的修改：插件只读，状态变更仍由 Obsidian 负责。
-- npm 发布坐标以发布后的 registry 回读为准（见 CHANGELOG / GitHub Release）。
+- npm 发布坐标以发布后的 registry 回读为准（见下节）。
+
+## 7. 发布记录（2026-12-30）
+
+| 项 | 值 |
+|---|---|
+| npm 包 | `dsh-obsidian-todos@0.1.0` |
+| npm 地址 | <https://www.npmjs.com/package/dsh-obsidian-todos> |
+| 上线时间 | `2026-12-30T01:12:07.014Z`（publish 返回后约 75 秒 staged → latest） |
+| `dist.shasum` | `fc6999dfc593a82d3f9c1729f79f6cad0594dc35` |
+| `dist.integrity` | `sha512-AchTd+yt8O0d4kTX7fLHI4azBqcdacgFdIZ3lmr1beQ9cD70FdEO6heTxien8MNf7FCrtlDDtgNCfBBIqL+QsA==` |
+| 回读校验 | `verify_npm_artifact.py`：下载产物 sha1 == `dist.shasum`、sha512 通过、本地 tgz 与 registry **逐字节一致**、逐文件 **一致 12 / 不同 0 / 仅包内 0** |
+| GitHub 仓库 | <https://github.com/439436269-ctrl/dsh-obsidian-todos>（public，topics 含 `dsh-plugin`） |
+| main commit | `a3d604cab987a3335744f067b4653ef3ba638cd7` |
+| tag | `v0.1.0` |
+| CI | run `52649679033`：`test (22)` 与 `test (24)` 均 **success** |
+| 自有索引 | `439436269-ctrl/dsh-plugins-index` commit `0b6c6bf0d5e9dab80894016b2b0a0543cacf69c9`：`packages.txt` + `meta/plugins.json` + `icons/dsh-obsidian-todos.svg` + `index.json`；本地 `npm run build` / `--validate-only` 通过；Actions run `52652601405` **success**、Pages 已部署；线上 <https://439436269-ctrl.github.io/dsh-plugins-index/index.json> 的 `plugins` 含该包（version=0.1.0，engines.dsh=`^0.4.0-rc.1`，27 个插件） |
+
+发布使用 `vfvrpq` 的 granular token（`package:write`、`bypass_2fa=true`），只写入独立临时 npmrc，发布后立即删除；未写入仓库或全局 npmrc。
