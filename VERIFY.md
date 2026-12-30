@@ -122,7 +122,8 @@ dsh --profile web --dump-config                                        # exit 0
 | GitHub 仓库 | <https://github.com/439436269-ctrl/dsh-obsidian-todos>（public，topics 含 `dsh-plugin`） |
 | main commit | `a3d604cab987a3335744f067b4653ef3ba638cd7` |
 | tag | `v0.1.0` |
-| CI | run `52649679033`：`test (22)` 与 `test (24)` 均 **success** |
+| CI（tag 提交 `a3d604c`） | run `52649679033`：`test (22)` 与 `test (24)` 均 **success** |
+| CI（main 最新 `8de9733`） | run `52652983226`：`test (22)` 与 `test (24)` 均 **success**。此前 `21e7053` 暴露一条毫秒级 `readAt` 不等断言在快 runner 上 flaky，已改为单调不减断言（内容变化仍是重读证据），运行时包未变 |
 | 自有索引 | `439436269-ctrl/dsh-plugins-index` commit `0b6c6bf0d5e9dab80894016b2b0a0543cacf69c9`：`packages.txt` + `meta/plugins.json` + `icons/dsh-obsidian-todos.svg` + `index.json`；本地 `npm run build` / `--validate-only` 通过；Actions run `52652601405` **success**、Pages 已部署；线上 <https://439436269-ctrl.github.io/dsh-plugins-index/index.json> 的 `plugins` 含该包（version=0.1.0，engines.dsh=`^0.4.0-rc.1`，27 个插件） |
 
 发布使用 `vfvrpq` 的 granular token（`package:write`、`bypass_2fa=true`），只写入独立临时 npmrc，发布后立即删除；未写入仓库或全局 npmrc。
