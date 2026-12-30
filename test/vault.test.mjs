@@ -285,7 +285,10 @@ test("every call re-reads disk (no cache) and never writes, creates or deletes f
     assert.equal(read2.tasks[0].nextStep, "第二版");
     assert.equal(read2.tasks[0].dueAt, "2026-12-31");
     assert.equal(read2.tasks[0].status, "doing");
-    assert.notEqual(read2.readAt, read1.readAt);
+    // Do not assert that readAt strictly differs: two reads can share the same
+    // millisecond on a fast runner. The changed content above is the proof.
+    assert.equal(Number.isNaN(new Date(read2.readAt).getTime()), false);
+    assert.equal(new Date(read2.readAt).getTime() >= new Date(read1.readAt).getTime(), true);
 
     const second = writeNote(root, "two.md", noteText({ next: "新增" }));
     const read3 = await readActiveTodos({ vaultRoot: root });
