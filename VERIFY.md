@@ -128,3 +128,19 @@ dsh --profile web --dump-config                                        # exit 0
 | 自有索引 | `439436269-ctrl/dsh-plugins-index` commit `0b6c6bf0d5e9dab80894016b2b0a0543cacf69c9`：`packages.txt` + `meta/plugins.json` + `icons/dsh-obsidian-todos.svg` + `index.json`；本地 `npm run build` / `--validate-only` 通过；Actions run `52652601405` **success**、Pages 已部署；线上 <https://439436269-ctrl.github.io/dsh-plugins-index/index.json> 的 `plugins` 含该包（version=0.1.0，engines.dsh=`^0.4.0-rc.1`，27 个插件） |
 
 发布使用 `vfvrpq` 的 granular token（`package:write`、`bypass_2fa=true`），只写入独立临时 npmrc，发布后立即删除；未写入仓库或全局 npmrc。
+
+## 8. 本机 desktop profile 切换与社区市场投稿（2026-12-30 后续）
+
+### 本机安装源切换：本地副本 → npm 包
+
+- `dsh plugin --profile desktop remove @dsh-local/view-…`：exit 0；`dsh plugin --profile desktop add dsh-obsidian-todos@0.1.0`：exit 0。profile 的 `dependencies` 与 `dsh.profile.bundles` 已换成 `dsh-obsidian-todos`；`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 记录了 `dsh-obsidian-todos@0.1.0`（显式版本安装）。
+- profile 层 `cordis.patch.yml` 新增 `- id: dsh-obsidian-todos` 并在 `config.vaultRoot` 指向本机 Obsidian 库（本机路径只存在 profile 配置里，不进仓库/包）。
+- 用 desktop profile 的副本 + junction `node_modules` 跑 `--dump-config`（exit 0）：合成树中恰好一条 `id: dsh-obsidian-todos`，`config.vaultRoot` 为配置的路径；临时副本已删除。
+- DSH 于 2026-12-30 13:14（Asia/Shanghai）重启后：侧栏只有**一个**「Obsidian 待办」入口（旧 `@dsh-local` 已不在依赖/bundles）；只读打开该页显示「只读」、「4 项活跃任务」与四象限（当时本机库的实时数据：重要·紧急 1、重要·不紧急 3）。即 npm 版客户端与 `vaultRoot` 配置在 desktop profile 真机生效。无认证的 `GET /api/dsh-obsidian-todos` 返回 401（路由已挂载在认证围栏之后）。
+- 回滚备份：`profiles/desktop/.upgrade-backup-20261230-122124/`（package.json / pnpm-lock.yaml / cordis.patch.yml / pnpm-workspace.yaml）；原 `created-plugins/` 本地副本保留，只是不再被 profile 引用。
+
+### 社区市场（awesome-dsh-plugin）
+
+- 投稿 PR：[awesome-dsh-plugin#28173](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28173)（fork 分支 `439436269-ctrl:add-dsh-obsidian-todos`，文件 commit `e22730c8b19038f1c261de1d88348ccab166db93`，`data/plugins/439436269-ctrl__dsh-obsidian-todos.yml`，+6 / -0，`category: ui`）。
+- `check`：**success**（run `52684593313`）。
+- `Submission gate`：**failure**，唯一原因是仓库年龄（提交时约 0.2 天，门槛 1 天）；原文说明「nothing to do: this check re-runs by itself and should clear in about 20h」，预计 2026-12-31 上午（Asia/Shanghai）前后自动转绿，无需重提/推空提交。最终合并由维护者评审决定。
